@@ -56,6 +56,9 @@ require("lazy").setup({
                         return original_program
                     end
                 end
+
+                -- Added after the wrap above: these build the Godot solution themselves
+                vim.list_extend(dap.configurations.cs, require("config.godot").dap_configurations())
             end,
         },
         -- LSP Core
