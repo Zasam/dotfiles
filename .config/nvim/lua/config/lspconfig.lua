@@ -1,2 +1,0 @@
--- LSP config overrides (loaded manually via require, not auto-loaded by LazyVim)
--- Roslyn LSP is configured in lua/plugins/roslyn.lua

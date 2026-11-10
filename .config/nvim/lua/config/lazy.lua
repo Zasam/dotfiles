@@ -23,9 +23,8 @@ vim.opt.rtp:prepend(lazypath)
 require("lazy").setup({
     spec = {
         { "LazyVim/LazyVim", import = "lazyvim.plugins" },
-        -- 1. Enable LazyVim's built-in Debugging UI and core framework
         { import = "lazyvim.plugins.extras.dap.core" },
-        -- 2. Add the CORRECTED .NET Debugging Extension
+        -- .NET debugging; every C# launch config builds the project first
         {
             "NicholasMata/nvim-dap-cs",
             dependencies = { "mfussenegger/nvim-dap" },
@@ -44,7 +43,7 @@ require("lazy").setup({
                     local original_program = config.program
                     config.program = function()
                         vim.notify("Building project...", vim.log.levels.INFO)
-                        local result = vim.fn.system("dotnet build " .. vim.fn.getcwd())
+                        local result = vim.fn.system({ "dotnet", "build", vim.fn.getcwd() })
                         if vim.v.shell_error ~= 0 then
                             vim.notify("Build failed:\n" .. result, vim.log.levels.ERROR)
                             return dap.ABORT
@@ -61,16 +60,12 @@ require("lazy").setup({
                 vim.list_extend(dap.configurations.cs, require("config.godot").dap_configurations())
             end,
         },
-        -- LSP Core
-        { "neovim/nvim-lspconfig" },
-        -- Syntax Highlighting
-        { "nvim-treesitter/nvim-treesitter", build = ":TSUpdate" },
         {
             "windwp/nvim-ts-autotag",
             dependencies = { "nvim-treesitter/nvim-treesitter" },
             config = true,
         },
-        { import = "plugins" }, -- This will include plugins/razor.lua
+        { import = "plugins" },
     },
     defaults = {
         lazy = false,
