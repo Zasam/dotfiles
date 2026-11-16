@@ -46,14 +46,11 @@ hl.config({ xwayland = { force_zero_scaling = true } })
 -- Portrait/rotated secondary monitor (transform: 1 = 90°, 3 = 270°).
 -- hl.monitor({ output = "DP-2", mode = "preferred", position = "auto", scale = 1, transform = 1 })
 
--- Pin workspaces to a monitor: 1-3 on the main AOC (DP-1), 4-6 on the
--- Samsung (HDMI-A-1). Each monitor's first pinned workspace is its default
--- so it's what greets you when the monitor connects. persistent = true keeps
--- them alive (and in the bar) even while empty and not focused — otherwise
--- Hyprland drops an empty, unfocused workspace from its list.
-hl.workspace_rule({ workspace = "1", monitor = "DP-1", default = true, persistent = true })
-hl.workspace_rule({ workspace = "2", monitor = "DP-1", persistent = true })
-hl.workspace_rule({ workspace = "3", monitor = "DP-1", persistent = true })
+-- Omarchy gives each monitor its own block of ten workspaces (Samsung 1-10,
+-- AOC 11-20, see default/hypr/monitor-workspaces.lua). The old pins of 1-3 to
+-- DP-1 left stray workspaces 1-3 on the AOC that also showed up in the
+-- Samsung's block, so they were dropped (2026-11-09). 4-6 sit in the
+-- Samsung's own block, so pinning them there just keeps them persistent.
 hl.workspace_rule({ workspace = "4", monitor = "HDMI-A-1", default = true, persistent = true })
 hl.workspace_rule({ workspace = "5", monitor = "HDMI-A-1", persistent = true })
 hl.workspace_rule({ workspace = "6", monitor = "HDMI-A-1", persistent = true })

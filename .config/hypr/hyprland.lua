@@ -49,3 +49,17 @@ do
     error(err)
   end
 end
+
+-- World of Warcraft (Battle.net via Lutris/umu, so the generic Proton class
+-- steam_app_default — match the title too). Open in real fullscreen, keep the
+-- screen awake while it is, and ignore its activation requests: Wine asks for
+-- focus when it loses it, and with Omarchy's focus_on_activate that yanked you
+-- back to WoW's workspace after every switch. "maximize" repeats Omarchy's
+-- catch-all suppress, which this rule would otherwise replace. "fullscreen"
+-- ignores WoW's own (un)fullscreen requests: in its windowed-maximized mode it
+-- dropped out of fullscreen right after Super+F set it.
+o.window({ class = "^steam_app_default$", title = "^World of Warcraft$" }, {
+  fullscreen = true,
+  idle_inhibit = "fullscreen",
+  suppress_event = "maximize activatefocus fullscreen",
+})

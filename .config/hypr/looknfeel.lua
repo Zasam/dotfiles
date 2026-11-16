@@ -48,3 +48,12 @@
 --     column_width = 0.97,
 --   },
 -- })
+
+-- Opt another application in to Omarchy's standard transparency.
+-- Find its class with: hyprctl clients
+-- o.transparent_window("my-app")
+-- o.transparent_window("my-app", "0.9 0.85") -- Custom active/inactive opacity.
+
+-- Don't warp the cursor on a workspace switch: returning to a mouse-look game
+-- (WoW under Wine) read the warp as a huge mouse move and the camera snapped.
+hl.config({ cursor = { warp_on_change_workspace = 0 } })
