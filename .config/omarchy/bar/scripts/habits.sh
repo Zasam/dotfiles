@@ -5,7 +5,7 @@ source "$SCRIPT_DIR/atlas-env.sh"
 
 TODAY=$(date +%F)
 
-RESP=$(curl -s --max-time 3 --connect-timeout 2 "$ATLAS_URL/api/planning/habits" 2>/dev/null)
+RESP=$(atlas_curl "$ATLAS_URL/api/planning/habits" 2>/dev/null)
 
 if [ -z "$RESP" ]; then
     printf '{"text":"—","tooltip":"Atlas unreachable","class":"none"}\n'

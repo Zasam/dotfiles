@@ -68,7 +68,7 @@ if [ -d "$HOME/Android/Sdk" ]; then
   export PATH=$PATH:$ANDROID_HOME/build-tools/36.0.0
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
-export HA_URL=http://192.168.178.40:8123
+export HA_URL=https://ha.home.zasam.de
 
 # fzf fuzzy Ctrl-R (history) / Ctrl-T (files) / Alt-C (cd)
 [ -f /usr/share/fzf/key-bindings.bash ] && source /usr/share/fzf/key-bindings.bash

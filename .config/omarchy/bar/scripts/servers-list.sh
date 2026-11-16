@@ -6,13 +6,13 @@ _SERVERS_LIST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$_SERVERS_LIST_DIR/atlas-env.sh"
 
 # shellcheck disable=SC2034  # used by the scripts sourcing this file
-NAMES=("Home Assistant" "Immich"                 "Nextcloud"              "SEQ"                   "Pi-hole"              "Atlas")
+NAMES=("Home Assistant" "Immich"                 "Nextcloud"              "Pi-hole"              "Atlas")
 # shellcheck disable=SC2034
-HOSTS=("RPI5"           "RPI5"                   "RPI5"                   "VPS"                   "RPI3"                 "RPI5")
+HOSTS=("RPI5"           "RPI5"                   "RPI5"                   "RPI3"                 "RPI5")
 # shellcheck disable=SC2034
-URLS=( "http://192.168.178.40:8123"
-       "http://192.168.178.40:2283"
-       "http://192.168.178.40:8080"
-       "http://212.227.31.20:5341"
-       "http://192.168.178.41"
+# The LAN services are HTTPS-only behind pi5's Caddy since 2026-11-07 (NETWORK.md).
+URLS=( "https://ha.home.zasam.de"
+       "https://photos.home.zasam.de"
+       "https://cloud.home.zasam.de"
+       "https://pihole.home.zasam.de"
        "$ATLAS_URL" )

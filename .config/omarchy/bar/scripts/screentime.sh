@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=atlas-env.sh
 source "$SCRIPT_DIR/atlas-env.sh"
 
-fetch() { curl -s --max-time 3 --connect-timeout 2 "$ATLAS_URL/api/screentime/$1" 2>/dev/null; }
+fetch() { atlas_curl "$ATLAS_URL/api/screentime/$1" 2>/dev/null; }
 
 DAY=$(fetch day)
 if [ -z "$DAY" ]; then
