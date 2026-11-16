@@ -10,16 +10,26 @@ github.com/Zasam/dotfiles).
 
 Primary: **Cascadia Mono / Cascadia Code**, Nerd Font-patched build ("CaskaydiaMono Nerd
 Font Mono" on Linux). Chosen via a live A/B comparison against 5 other installed
-monospace fonts (Aug 2026) — clear winner at 9/10.
+monospace fonts (Aug 2026) — clear winner at 9/10. Held up in a second round on
+2026-10-28 against 8 newly installed Nerd Fonts (Geist, Commit, Zed, 5× Monaspace) — none
+beat it; Geist Mono came closest.
 
 Ranked results (worst to best):
 | Font | Rating |
 |---|---|
+| MonaspiceKr Nerd Font Mono (Monaspace Krypton) | 1/10 |
+| MonaspiceRn Nerd Font Mono (Monaspace Radon) | 2/10 |
 | Nimbus Mono PS | 4/10 |
+| MonaspiceXe Nerd Font Mono (Monaspace Xenon) | 5/10 |
+| CommitMono Nerd Font Mono | 6/10 |
+| ZedMono Nerd Font Mono | 6/10 |
 | Liberation Mono | 6.5/10 |
 | JetBrainsMonoNL Nerd Font Mono | 7/10 |
 | Adwaita Mono | 7/10 |
+| MonaspiceNe Nerd Font Mono (Monaspace Neon) | 7/10 |
+| MonaspiceAr Nerd Font Mono (Monaspace Argon) | 7/10 |
 | iA Writer Mono S | 8/10 |
+| GeistMono Nerd Font Mono | 8/10 — runner-up with Nerd glyphs |
 | **CaskaydiaMono Nerd Font Mono** | **9/10 — preferred** |
 
 JetBrainsMono Nerd Font Mono (the prior default) wasn't directly re-rated in this pass but
