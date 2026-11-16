@@ -1,19 +1,45 @@
 {
   "bar": {
-    "centerAnchor": "omarchy.clock",
+    "background": "none",
     "layout": {
       "center": [
-        {
-          "id": "omarchy.indicators"
-        },
         {
           "format": "dddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
-        },
+        }
+      ],
+      "centerBegin": [
         {
-          "id": "omarchy.keyboard-layout"
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.elsewhen",
+          "cities": [
+            {
+              "name": "Berlin",
+              "zone": "Europe/Berlin"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            },
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            }
+          ]
         },
         {
           "id": "omarchy.weather"
@@ -30,21 +56,21 @@
           "id": "omarchy.workspaces"
         },
         {
-          "id": "pomodoro",
-          "type": "command",
           "exec": "~/.config/omarchy/bar/scripts/pomodoro.sh",
+          "id": "pomodoro",
           "interval": 1,
           "onClick": "~/.config/omarchy/bar/scripts/pomodoro-toggle.sh",
           "onRightClick": "~/.config/omarchy/bar/scripts/pomodoro-reset.sh",
-          "tooltip": "Pomodoro"
+          "tooltip": "Pomodoro",
+          "type": "command"
         },
         {
-          "id": "project",
-          "type": "command",
           "exec": "~/.config/omarchy/bar/scripts/project.sh",
+          "id": "project",
           "interval": 5,
           "onClick": "~/.config/omarchy/bar/scripts/project-click.sh",
-          "tooltip": "Current project"
+          "tooltip": "Current project",
+          "type": "command"
         }
       ],
       "right": [
@@ -52,48 +78,51 @@
           "id": "omarchy.tray"
         },
         {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
           "id": "omarchy.agents"
         },
         {
-          "id": "screentime",
-          "type": "command",
           "exec": "~/.config/omarchy/bar/scripts/screentime.sh",
+          "id": "screentime",
           "interval": 30,
           "onClick": "~/.config/omarchy/bar/scripts/atlas-open.sh screentime/day",
-          "tooltip": "Screen time today"
+          "tooltip": "Screen time today",
+          "type": "command"
         },
         {
-          "id": "habits",
-          "type": "command",
           "exec": "~/.config/omarchy/bar/scripts/habits.sh",
+          "id": "habits",
           "interval": 30,
           "onClick": "~/.config/omarchy/bar/scripts/atlas-open.sh planning",
-          "tooltip": "Habits due today"
+          "tooltip": "Habits due today",
+          "type": "command"
         },
         {
-          "id": "kdeconnect",
-          "type": "command",
           "exec": "~/.config/omarchy/bar/scripts/kdeconnect.sh",
+          "id": "kdeconnect",
           "interval": 30,
           "onClick": "kdeconnect-app",
           "onRightClick": "kdeconnect-cli --ping",
-          "tooltip": "Phone"
+          "tooltip": "Phone",
+          "type": "command"
         },
         {
-          "id": "resources",
-          "type": "command",
           "exec": "~/.config/omarchy/bar/scripts/resources.sh",
+          "id": "resources",
           "interval": 5,
           "onClick": "omarchy-launch-or-focus-tui btop",
-          "tooltip": "CPU / RAM"
+          "tooltip": "CPU / RAM",
+          "type": "command"
         },
         {
-          "id": "servers",
-          "type": "command",
           "exec": "~/.config/omarchy/bar/scripts/servers.sh",
+          "id": "servers",
           "interval": 60,
           "onClick": "~/.config/omarchy/bar/scripts/servers-click.sh",
-          "tooltip": "Servers"
+          "tooltip": "Servers",
+          "type": "command"
         },
         {
           "id": "omarchy.bluetooth"
@@ -115,8 +144,7 @@
         }
       ]
     },
-    "position": "top",
-    "transparent": true
+    "position": "top"
   },
   "idle": {
     "lock": 1800,
