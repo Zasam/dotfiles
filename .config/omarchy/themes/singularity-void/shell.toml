@@ -141,14 +141,14 @@ border           = "hyprland.active-border-foreground"
 border-alpha     = 1.0
 
 [notifications]
+# The Atlas desktop widgets' card (ATLAS clients/desktop-widgets/style.css .card, this theme's
+# palettes/singularity-void.css): translucent background, a 1px hairline, light text.
 background       = "#0D1118"
-background-alpha = 1.0
-text             = "#C5CDD8"
-# Conventionally matches the Hyprland active-window border. Border accepts
-# either a solid color or the full active-border gradient.
-border           = "hyprland.active-border"
+background-alpha = 0.92
+text             = "#D5DCE5"
+border           = "#263347"
 border-alpha     = 1.0
-# border-width     = 2
+border-width     = 1
 countdown        = "#5B8DB8"
 
 [launcher]
