@@ -1,3 +1,5 @@
+# Colours are ANSI names, so the prompt follows the active Omarchy terminal palette:
+# path blue, branch violet (purple), git status yellow, ❯ violet / ✗ red.
 add_newline = true
 command_timeout = 200
 format = "[$hostname$directory$git_branch$git_status]($style)$character"
@@ -7,22 +9,23 @@ ssh_only = true
 format = "[$hostname](bold red):"
 
 [character]
-error_symbol = "[✗](bold cyan)"
-success_symbol = "[❯](bold cyan)"
+error_symbol = "[✗](bold red)"
+success_symbol = "[❯](bold purple)"
 
 [directory]
+style = "blue"
 truncation_length = 2
 truncation_symbol = "…/"
-repo_root_style = "bold cyan"
+repo_root_style = "bold bright-blue"
 repo_root_format = "[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) "
 
 [git_branch]
 format = "[$branch]($style) "
-style = "italic cyan"
+style = "italic purple"
 
 [git_status]
 format     = '[$all_status]($style)'
-style      = "cyan"
+style      = "yellow"
 ahead      = "⇡${count} "
 diverged   = "⇕⇡${ahead_count}⇣${behind_count} "
 behind     = "⇣${count} "
