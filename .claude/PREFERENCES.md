@@ -3,7 +3,7 @@
 Personal desktop/editor/terminal preferences for Nicklas. Apply these by default when
 setting up a new machine or touching font/theme/terminal-color settings, unless the user
 says otherwise for that specific context. Source of truth for the Arch desktop's actual
-values: `~/.dotfiles`' `.config/omarchy/themes/singularity-forest/` (tracked at
+values: `~/.dotfiles`' `.config/omarchy/themes/singularity-void/` (Forest: `singularity-forest/`) (tracked at
 github.com/Zasam/dotfiles).
 
 ## Font
@@ -46,48 +46,54 @@ somewhere.
   it as the font in Windows Terminal, VS Code, and any other terminal/editor profile.
 - **macOS**: `brew install --cask font-caskaydia-mono-nerd-font`.
 
-## Color theme — dark green, not purple/blue
+## Color theme — dark navy + violet ("Singularity Void")
 
-Preference is a dark forest-green palette over the more common purple/blue/magenta
-defaults many themes ship with. Full palette below (hex), derived from the "Singularity
-Forest" Omarchy theme — reuse these values (or the closest built-in theme that already
-matches this hue, e.g. something in the Everforest/Osaka Jade family) when setting a
-terminal color scheme, editor theme, or any other themeable app's accent colors:
+Since 2026-12-13 the preference is a dark navy/blue-grey palette (not pure black) with a
+single violet accent — the "Singularity Void" Omarchy theme, tuned live in kitty for long
+terminal sessions. Reuse these values when setting a terminal color scheme, editor theme,
+or any themeable app's accents (closest built-ins: Tokyo Night / Nightfox families):
 
 | Role | Hex |
 |---|---|
-| Background | `#0B1710` |
-| Foreground / primary accent | `#4FD98C` |
-| Secondary accent | `#34A65F` |
-| Cursor | `#FF7F41` (warm orange — deliberate accent, not green) |
-| Selection background | `#4FD98C` |
-| Selection foreground | `#0B1710` |
-| ANSI black | `#000000` |
-| ANSI red (errors/warnings) | `#E20342` |
-| ANSI green | `#C8E967` |
-| ANSI yellow | `#7CD699` |
-| ANSI blue | `#34A65F` |
-| ANSI magenta | `#3C8F6E` |
-| ANSI cyan | `#FF7F41` |
-| ANSI white | `#1D5C34` |
-| Bright black | `#143A22` |
-| Bright red | `#CE4F48` |
-| Bright green | `#D6FF7A` |
-| Bright yellow | `#FFBE74` |
-| Bright blue | `#05C79A` |
-| Bright magenta | `#5EE39A` |
-| Bright cyan | `#37B37E` |
-| Bright white | `#E9F3EC` |
+| Background | `#0D1118` |
+| Surface / lighter background | `#131A24` |
+| Foreground (neutral off-white body text) | `#C5CDD8` |
+| Dim text / muted | `#8A94A3` / `#636E80` |
+| Accent (steel blue) | `#5B8DB8` |
+| Standout accent + cursor | `#A78BFA` (violet) |
+| Selection background (fg unchanged) | `#2A3A55` |
+| ANSI black | `#161B24` |
+| ANSI red | `#EF4A6B` |
+| ANSI green | `#9ECE6A` |
+| ANSI yellow | `#E6C384` |
+| ANSI blue | `#6FA3E0` |
+| ANSI magenta | `#A78BFA` |
+| ANSI cyan | `#5CC6BA` |
+| ANSI white | `#A3ADBA` |
+| Bright black | `#636E80` |
+| Bright red | `#FF6B85` |
+| Bright green | `#B8E68A` |
+| Bright yellow | `#F2D08F` |
+| Bright blue | `#8FBCF5` |
+| Bright magenta | `#C4B5FD` |
+| Bright cyan | `#80DCD0` |
+| Bright white | `#E6EDF5` |
 
-Notes on intent, not just the raw values:
-- Reds/warnings were deliberately kept red (not greened) — semantic error/diff coloring
-  matters more than palette purity.
-- The orange cursor is a deliberate single warm accent against the green background, not
-  an oversight.
-- When an app already ships a close-enough built-in dark-green theme (e.g. a terminal
-  profile named "Everforest" or similar), prefer applying that over hand-authoring a new
-  one from the table above — reuse before recreate, same reasoning used when picking this
-  theme's own starting point on the Arch desktop.
+Notes on intent:
+- Body text is a neutral off-white, not tinted blue — a blue-tinted foreground read as
+  tiring and monotone. Every ANSI color keeps its usual meaning (red = error, green =
+  added) and reaches readable contrast on the background; bright black stays legible.
+- Violet is the one standout color (cursor, focused/selected states, border gradient
+  blue→violet); everything else stays cool and quiet.
+- Small rounded corners (Hyprland rounding 6) and the Bibata-Modern-Ice mouse cursor go
+  with this theme.
+- Prompts/TUIs (Starship) use ANSI color names rather than hex so they follow the
+  terminal palette.
+
+**Alternative: dark forest green ("Singularity Forest")** — the previous default, still
+installed: background `#0B1710`, foreground/accent `#4FD98C`, secondary `#34A65F`, warm
+orange cursor `#FF7F41`, reds kept red. Full per-app values in the dotfiles'
+`singularity-forest/` theme.
 
 ## Applying this on a new machine
 
