@@ -1,0 +1,16 @@
+#!/bin/bash
+# Per-theme mouse cursor. Called by omarchy-theme-set with the theme slug as $1;
+# also run at login from ~/.config/hypr/autostart.lua (no argument: reads the
+# current theme), since hyprctl setcursor does not persist across sessions.
+set -u
+
+THEME="${1:-$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)}"
+SIZE="${XCURSOR_SIZE:-24}"
+
+case $THEME in
+  singularity-void) CURSOR="Bibata-Modern-Ice" ;;
+  *) CURSOR="default" ;; # system default (Adwaita)
+esac
+
+hyprctl setcursor "$CURSOR" "$SIZE" >/dev/null 2>&1 || true
+gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR" 2>/dev/null || true

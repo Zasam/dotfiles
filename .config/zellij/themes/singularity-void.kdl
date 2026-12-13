@@ -1,0 +1,139 @@
+// Singularity Void (Omarchy theme ~/.config/omarchy/themes/singularity-void): navy,
+// off-white text, violet as the one standout (focused pane, active tab/mode), yellow while
+// a mode (pane/tab/resize...) is active. Selected by ~/.config/omarchy/hooks/theme-set.d/30-zellij.
+themes {
+    singularity-void {
+        text_unselected {
+            base "#C5CDD8"
+            background "#0D1118"
+            emphasis_0 "#A78BFA"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#9ECE6A"
+            emphasis_3 "#E89B6C"
+        }
+        text_selected {
+            base "#E6EDF5"
+            background "#2A3A55"
+            emphasis_0 "#A78BFA"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#9ECE6A"
+            emphasis_3 "#E89B6C"
+        }
+        ribbon_unselected {
+            base "#C5CDD8"
+            background "#1E2A3B"
+            emphasis_0 "#A78BFA"
+            emphasis_1 "#2A3A55"
+            emphasis_2 "#6FA3E0"
+            emphasis_3 "#E89B6C"
+        }
+        ribbon_hover {
+            base "#E6EDF5"
+            background "#2A3A55"
+            emphasis_0 "#C4B5FD"
+            emphasis_1 "#2A3A55"
+            emphasis_2 "#8FBCF5"
+            emphasis_3 "#E89B6C"
+        }
+        ribbon_selected {
+            base "#0D1118"
+            background "#A78BFA"
+            emphasis_0 "#5A1030"
+            emphasis_1 "#1E2A3B"
+            emphasis_2 "#1E3A5F"
+            emphasis_3 "#4A2A10"
+        }
+        table_title {
+            base "#A78BFA"
+            background "#0D1118"
+            emphasis_0 "#E89B6C"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#9ECE6A"
+            emphasis_3 "#6FA3E0"
+        }
+        table_cell_unselected {
+            base "#C5CDD8"
+            background "#0D1118"
+            emphasis_0 "#E89B6C"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#9ECE6A"
+            emphasis_3 "#A78BFA"
+        }
+        table_cell_selected {
+            base "#E6EDF5"
+            background "#2A3A55"
+            emphasis_0 "#E89B6C"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#9ECE6A"
+            emphasis_3 "#A78BFA"
+        }
+        list_unselected {
+            base "#C5CDD8"
+            background "#0D1118"
+            emphasis_0 "#E89B6C"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#9ECE6A"
+            emphasis_3 "#A78BFA"
+        }
+        list_selected {
+            base "#E6EDF5"
+            background "#2A3A55"
+            emphasis_0 "#E89B6C"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#9ECE6A"
+            emphasis_3 "#A78BFA"
+        }
+        frame_unselected {
+            base "#263347"
+            background 0
+            emphasis_0 "#8A94A3"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#6FA3E0"
+            emphasis_3 "#A78BFA"
+        }
+        frame_selected {
+            base "#A78BFA"
+            background 0
+            emphasis_0 "#E89B6C"
+            emphasis_1 "#5CC6BA"
+            emphasis_2 "#6FA3E0"
+            emphasis_3 "#C4B5FD"
+        }
+        frame_highlight {
+            base "#E6C384"
+            background 0
+            emphasis_0 "#A78BFA"
+            emphasis_1 "#E6C384"
+            emphasis_2 "#E6C384"
+            emphasis_3 "#E6C384"
+        }
+        exit_code_success {
+            base "#9ECE6A"
+            background 0
+            emphasis_0 "#5CC6BA"
+            emphasis_1 "#2A3A55"
+            emphasis_2 "#A78BFA"
+            emphasis_3 "#6FA3E0"
+        }
+        exit_code_error {
+            base "#EF4A6B"
+            background 0
+            emphasis_0 "#E6C384"
+            emphasis_1 "#E89B6C"
+            emphasis_2 "#A78BFA"
+            emphasis_3 "#5CC6BA"
+        }
+        multiplayer_user_colors {
+            player_1 "#A78BFA"
+            player_2 "#6FA3E0"
+            player_3 "#5CC6BA"
+            player_4 "#9ECE6A"
+            player_5 "#E6C384"
+            player_6 "#E89B6C"
+            player_7 "#E9A3CF"
+            player_8 "#8FBCF5"
+            player_9 "#C4B5FD"
+            player_10 "#80DCD0"
+        }
+    }
+}

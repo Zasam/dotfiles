@@ -1,0 +1,51 @@
+
+# ========= Border =========
+file_panel_border = '#2A3A52'
+sidebar_border = '#2A3A52'
+footer_border = '#2A3A52'
+
+# ========= Border Active =========
+file_panel_border_active = '#5B8DB8'
+sidebar_border_active = '#5B8DB8'
+footer_border_active = '#5B8DB8'
+modal_border_active = '#5B8DB8'
+
+# ========= Background (bg) =========
+full_screen_bg = '#0D1118'
+file_panel_bg = '#0D1118'
+sidebar_bg = '#0D1118'
+footer_bg = '#0D1118'
+modal_bg = '#0D1118'
+
+# ========= Foreground (fg) =========
+full_screen_fg = '#C5CDD8'
+file_panel_fg = '#C5CDD8'
+sidebar_fg = '#C5CDD8'
+footer_fg = '#C5CDD8'
+modal_fg = '#C5CDD8'
+
+# ========= Special Color =========
+cursor = '#C5CDD8'
+correct = '#9ECE6A'
+error = '#EF4A6B'
+hint = '#A78BFA'
+cancel = '#EF4A6B'
+gradient_color = ['#000000', "#4A7499"]
+
+# ========= File Panel Special Items =========
+file_panel_top_directory_icon = '#000000'
+file_panel_top_path = '#4A7499'
+file_panel_item_selected_fg = '#4A7499'
+file_panel_item_selected_bg = '#0D1118'
+
+# ========= Sidebar Special Items =========
+sidebar_title = '#6FB4D6'
+sidebar_item_selected_fg = '#4A7499'
+sidebar_item_selected_bg = '#0D1118'
+sidebar_divider = '#2A3A52'
+
+# ========= Modal Special Items =========
+modal_cancel_fg = "#383838"
+modal_cancel_bg = '#EF4A6B'
+modal_confirm_fg = "#383838"
+modal_confirm_bg = '#9ECE6A'

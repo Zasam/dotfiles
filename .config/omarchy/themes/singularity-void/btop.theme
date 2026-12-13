@@ -1,0 +1,50 @@
+# Main background
+theme[main_bg]="#0D1118"
+
+# Main text color
+theme[main_fg]="#C5CDD8"
+
+# Title color for boxes
+theme[title]="#C5CDD8"
+
+# Highlight color for keyboard shortcuts
+theme[hi_fg]="#A78BFA"
+
+# Background color of selected items
+theme[selected_bg]="#A78BFA"
+
+# Foreground color of selected items
+theme[selected_fg]="#000000"
+
+# Color of inactive/disabled text
+theme[inactive_fg]="#4A7499"
+
+# Color of text appearing on top of graphs
+theme[graph_text]="#C4B5FD"
+
+# Misc colors for processes box
+theme[proc_misc]="#6FD6E0"
+
+# Cpu box outline color
+theme[cpu_box]="#EF4A6B"
+
+# Memory/disks box outline color
+theme[mem_box]="#6FD6E0"
+
+# Net up/down box outline color
+theme[net_box]="#A78BFA"
+
+# Processes box outline color
+theme[proc_box]="#A78BFA"
+
+# Box divider line and small boxes line color
+theme[div_line]="#2A3A52"
+
+# Ensures squared corners and braille graphs
+rounded_corners= "False"
+graph_symbol= "braille"
+graph_symbol_cpu = "braille"
+graph_symbol_gpu = "braille"
+graph_symbol_mem = "braille"
+graph_symbol_net = "braille"
+graph_symbol_proc = "braille"

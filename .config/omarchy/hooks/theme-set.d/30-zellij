@@ -1,0 +1,21 @@
+#!/bin/bash
+# Per-theme Zellij theme. Called by omarchy-theme-set with the theme slug as $1. Themes with a
+# matching ~/.config/zellij/themes/<slug>.kdl get it; every other theme gets Zellij's default.
+# Running Zellij sessions pick up the config change live.
+set -u
+
+THEME="${1:-$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)}"
+CONFIG="$HOME/.config/zellij/config.kdl"
+[[ -f $CONFIG ]] || exit 0
+
+if [[ -f $HOME/.config/zellij/themes/$THEME.kdl ]]; then
+  ZTHEME="$THEME"
+else
+  ZTHEME="default"
+fi
+
+if grep -qE '^theme "' "$CONFIG"; then
+  sed -i -E "s/^theme \"[^\"]*\"/theme \"$ZTHEME\"/" "$CONFIG"
+else
+  printf '\ntheme "%s"\n' "$ZTHEME" >>"$CONFIG"
+fi
