@@ -24,9 +24,12 @@ live in `TODO.md`, checked and updated as they're picked up or completed:
 
 Running history/reference for this machine's and other local network devices' setup
 (DNS, DHCP, router, Pi-hole, etc.) and changes made to them — kept as an append-only log
-so troubleshooting knowledge accumulates across sessions instead of being rediscovered:
-
-@NETWORK.md
+so troubleshooting knowledge accumulates across sessions instead of being rediscovered.
+It is **not auto-loaded** (it's ~7k tokens and most sessions don't need it): read
+`~/.claude/NETWORK.md` before any work touching the LAN, the Pis (pi3/pi5), the laptop
+(omarchy-predator), DNS/Pi-hole, the Fritz!Box, Tasmota/MQTT, lan-proxy/HTTPS, SSH or
+deploys — and append a dated entry at the top of its change log when such work changes
+something.
 
 ## Where Claude sessions start
 
