@@ -18,6 +18,8 @@ map("v", "<leader>cH", function()
     vim.cmd([['>put ="-->"]])
 end, { desc = "Wrap Selection in HTML Comment" })
 
+require("config.worktree").setup()
+
 vim.api.nvim_create_user_command("GitBlameLine", function()
     local result = vim.system({
         "git",

@@ -1,0 +1,10 @@
+# Shipped unchanged (or nearly) by Omarchy's omarchy-nvim package; kept in its style so
+# diffs against /usr/share/omarchy-nvim/config stay readable.
+lua/config/remote_clipboard.lua
+lua/plugins/all-themes.lua
+lua/plugins/lualine-transparent.lua
+lua/plugins/omarchy-theme-hotreload.lua
+lua/plugins/snacks-animated-scrolling-off.lua
+plugin/after/transparency.lua
+# Symlink to the active Omarchy theme (~/.local/state/omarchy), rewritten on theme change.
+lua/plugins/theme.lua

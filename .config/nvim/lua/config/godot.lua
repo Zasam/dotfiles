@@ -36,20 +36,6 @@ local function start_server()
     vim.fn.serverstart(M.socket)
 end
 
--- The project dir holds both a .sln and a .csproj, so `dotnet build <dir>` would
--- fail with MSB1011; build the solution explicitly.
-local function build(root)
-    local target = vim.fn.glob(root .. "/*.sln", false, true)[1] or root
-    vim.notify("Building " .. vim.fs.basename(target) .. "...", vim.log.levels.INFO)
-    local result = vim.fn.system({ "dotnet", "build", target })
-    if vim.v.shell_error ~= 0 then
-        vim.notify("Build failed:\n" .. result, vim.log.levels.ERROR)
-        return false
-    end
-    vim.notify("Build succeeded", vim.log.levels.INFO)
-    return true
-end
-
 function M.dap_configurations()
     local dap = require("dap")
     return {
@@ -63,7 +49,7 @@ function M.dap_configurations()
                     vim.notify("No project.godot above " .. vim.fn.getcwd(), vim.log.levels.ERROR)
                     return dap.ABORT
                 end
-                if not build(root) then
+                if not require("config.dotnet_build").build(root) then
                     return dap.ABORT
                 end
                 return godot_executable()
