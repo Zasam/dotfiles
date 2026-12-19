@@ -1,5 +1,5 @@
 [Unit]
-Description=Huion tablet express keys -> LibreSprite shortcuts
+Description=Huion tablet express keys -> Krita shortcuts (only while Krita is focused)
 After=graphical-session.target
 BindsTo=graphical-session.target
 

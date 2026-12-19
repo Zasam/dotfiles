@@ -108,7 +108,7 @@ alias sshadd='ssh-add ~/.ssh/id_ed25519'
 
 # Atlas
 agent-deploy() {
-  /home/nicklas/dev/projects/ATLAS/agent/deploy.sh
+  /home/nicklas/dev/projects/ATLAS/clients/screentime-agent/deploy.sh
 }
 
 atlas-deploy() {
