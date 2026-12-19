@@ -1,42 +1,25 @@
 #!/usr/bin/env bash
-STATE_FILE="$HOME/.cache/omarchy-pomodoro"
-WORK_SECS=1500
-SHORT_SECS=300
-LONG_SECS=900
+# Click on the pomodoro module: the one obvious next step for Atlas's focus session.
+# No session → start one for today's pomodoro habit (the first due today, else the first
+# active one); running → pause; paused → resume; waiting after a break → start the next phase.
+# shellcheck source=pomodoro-lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/pomodoro-lib.sh"
 
-[ ! -f "$STATE_FILE" ] && printf 'STATE=idle\nEND_EPOCH=0\nREMAINING=0\nSESSIONS=0\n' > "$STATE_FILE"
-# shellcheck disable=SC1090
-source "$STATE_FILE"
-STATE=${STATE:-idle}
-NOW=$(date +%s)
+pomo_fetch || { notify-send -u normal "Focus session" "Atlas unreachable"; exit 1; }
+STATUS=$(jq -r '.state.session.status // "none"' "$POMO_CACHE")
 
-case "$STATE" in
-    idle|done_break)
-        printf 'STATE=work\nEND_EPOCH=%d\nREMAINING=%d\nSESSIONS=%d\n' \
-            $((NOW + WORK_SECS)) "$WORK_SECS" "${SESSIONS:-0}" > "$STATE_FILE"
-        ;;
-    done_work)
-        SESS=${SESSIONS:-0}
-        if [ $((SESS % 4)) -eq 0 ] && [ "$SESS" -gt 0 ]; then
-            printf 'STATE=break_long\nEND_EPOCH=%d\nREMAINING=%d\nSESSIONS=%d\n' \
-                $((NOW + LONG_SECS)) "$LONG_SECS" "$SESS" > "$STATE_FILE"
-        else
-            printf 'STATE=break_short\nEND_EPOCH=%d\nREMAINING=%d\nSESSIONS=%d\n' \
-                $((NOW + SHORT_SECS)) "$SHORT_SECS" "$SESS" > "$STATE_FILE"
-        fi
-        ;;
-    work|break_short|break_long)
-        REM=$((END_EPOCH - NOW))
-        [ "$REM" -lt 0 ] && REM=0
-        printf 'STATE=paused_%s\nEND_EPOCH=0\nREMAINING=%d\nSESSIONS=%d\n' \
-            "$STATE" "$REM" "${SESSIONS:-0}" > "$STATE_FILE"
-        ;;
-    paused_*)
-        ORIG="${STATE#paused_}"
-        printf 'STATE=%s\nEND_EPOCH=%d\nREMAINING=%d\nSESSIONS=%d\n' \
-            "$ORIG" $((NOW + REMAINING)) "${REMAINING:-0}" "${SESSIONS:-0}" > "$STATE_FILE"
-        ;;
+case "$STATUS" in
+  running) pomo_post pause ;;
+  paused) pomo_post resume ;;
+  awaiting) pomo_post next ;;
+  none)
+    HABIT=$(atlas_curl "$ATLAS_URL/api/planning/habits" | jq -r --arg today "$(date +%F)" '
+      [.[] | select(.habit_type == "pomodoro" and .paused == false)]
+      | (map(select(.current_period == $today)) + .) | first | .id // empty')
+    if [ -z "$HABIT" ]; then
+      notify-send -u normal "Focus session" "No active pomodoro habit in Atlas"
+      exit 1
+    fi
+    pomo_post start "{\"habit_id\": $HABIT}"
+    ;;
 esac
-
-# No signal-based force-refresh needed (waybar's pkill -RTMIN+8 trick) — pomodoro.sh
-# polls every 1s, so the next tick shows the new state with no perceptible delay.

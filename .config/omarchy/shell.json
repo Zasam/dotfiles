@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "none",
+    "background": "glassy",
     "layout": {
       "center": [
         {
@@ -17,7 +17,6 @@
       ],
       "centerEnd": [
         {
-          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "Berlin",
@@ -39,7 +38,8 @@
               "name": "Tokyo",
               "zone": "Asia/Tokyo"
             }
-          ]
+          ],
+          "id": "omarchy.elsewhen"
         },
         {
           "id": "omarchy.weather"
@@ -131,6 +131,9 @@
           "id": "omarchy.network"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
@@ -142,9 +145,23 @@
         {
           "id": "omarchy.power"
         }
-      ]
+      ],
+      "tray": []
     },
     "position": "top"
+  },
+  "dock": {
+    "pinned": [
+      "omarchy-browser",
+      "omarchy-terminal",
+      "folio",
+      "omacalc",
+      "omawrite",
+      "cliamp",
+      "Game Vibes",
+      "omarchy-agent"
+    ],
+    "visibility": "hidden"
   },
   "idle": {
     "lock": 1800,

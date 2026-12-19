@@ -1,70 +1,52 @@
 #!/usr/bin/env bash
-STATE_FILE="$HOME/.cache/omarchy-pomodoro"
-WORK_SECS=1500   # 25 min
-SHORT_SECS=300   #  5 min
-LONG_SECS=900    # 15 min
+# Bar module: Atlas's focus session — countdown while it runs, the next step when it waits.
+# Click: start / pause / resume / start the next phase (pomodoro-toggle.sh); right-click: stop.
+# shellcheck source=pomodoro-lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/pomodoro-lib.sh"
 
-if [ ! -f "$STATE_FILE" ]; then
-    printf '{"text":" ","tooltip":"Click to start Pomodoro (25 min)","class":"idle"}\n'
+NOW=$(date +%s)
+PREV=$(cat "$POMO_CACHE" 2>/dev/null)
+FETCHED=$(jq -r '.fetched // 0' <<<"${PREV:-null}" 2>/dev/null || echo 0)
+LEFT=$(jq -r --argjson now "$NOW" '
+  .state.session as $s
+  | if $s != null and $s.status == "running" then $s.remaining_secs - ($now - .fetched) else 1 end
+' <<<"${PREV:-null}" 2>/dev/null || echo 1)
+
+if [ $((NOW - FETCHED)) -ge "$POLL_SECS" ] || [ "${LEFT:-1}" -le 0 ]; then
+  if pomo_fetch; then
+    # A phase that ended on its own (Atlas's timer, not a click here) gets a desktop note.
+    jq -r --argjson prev "${PREV:-null}" '
+      ($prev.state.session // null) as $a | .state.session as $b
+      | if $a == null or $b == null then empty
+        elif $a.phase != $b.phase or ($a.status != "awaiting" and $b.status == "awaiting") then
+          if $b.status == "awaiting" then "Break over — ready for the next focus phase"
+          elif $b.phase == "work" then "Break over — focusing on \($b.habit_name)"
+          else "Focus phase done — time for a \(if $b.phase == "long_break" then "long " else "" end)break" end
+        else empty end
+    ' "$POMO_CACHE" 2>/dev/null | while IFS= read -r msg; do notify-send -u normal "Focus session" "$msg"; done
+  elif [ $((NOW - FETCHED)) -ge 60 ]; then
+    printf '{"text":"%s —","tooltip":"Atlas unreachable","class":"none"}\n' $'\U000F051B'
     exit
+  fi
 fi
 
-# shellcheck disable=SC1090
-source "$STATE_FILE"
-STATE=${STATE:-idle}
-
-fmt_time() {
-    local secs=$1
-    printf '%02d:%02d' $((secs / 60)) $((secs % 60))
-}
-
-case "$STATE" in
-    idle)
-        printf '{"text":" ","tooltip":"Click to start Pomodoro (25 min)","class":"idle"}\n'
-        ;;
-    work|break_short|break_long)
-        NOW=$(date +%s)
-        REMAINING=$((END_EPOCH - NOW))
-        if [ "$REMAINING" -le 0 ]; then
-            # Session finished — notify and flip to done
-            if [ "$STATE" = "work" ]; then
-                NEW_SESSIONS=$((SESSIONS + 1))
-                notify-send -u normal "Pomodoro" "Work session done! Time for a break." 2>/dev/null || true
-                printf 'STATE=done_work\nEND_EPOCH=0\nREMAINING=0\nSESSIONS=%d\n' "$NEW_SESSIONS" > "$STATE_FILE"
-                printf '{"text":" Done!","tooltip":"Session %d complete. Click to start break.","class":"active"}\n' "$NEW_SESSIONS"
-            else
-                notify-send -u normal "Pomodoro" "Break over! Ready to focus?" 2>/dev/null || true
-                printf 'STATE=done_break\nEND_EPOCH=0\nREMAINING=0\nSESSIONS=%d\n' "${SESSIONS:-0}" > "$STATE_FILE"
-                printf '{"text":" Ready","tooltip":"Break done. Click to start work.","class":"active"}\n'
-            fi
+jq -c --argjson now "$NOW" \
+  --arg timer $'\U000F051B' --arg coffee $'\U000F0176' --arg pause $'\U000F03E4' '
+  def mmss: if . < 0 then 0 else . end | "\(. / 60 | floor | tostring | if length < 2 then "0" + . else . end):\(. % 60 | tostring | if length < 2 then "0" + . else . end)";
+  .state.session as $s
+  | if $s == null then
+      {text: $timer, tooltip: "No focus session\nClick to start one", class: "idle"}
+    else
+      (if $s.status == "running" then $s.remaining_secs - ($now - .fetched) else $s.remaining_secs end) as $left
+      | ("\($s.habit_name) — \($s.completed)/\($s.target) today") as $head
+      | if $s.status == "awaiting" then
+          {text: "\($timer) Start", tooltip: "\($head)\nBreak over — click to start the next focus phase\nRight-click to stop", class: "active"}
+        elif $s.status == "paused" then
+          {text: "\($pause) \($left | mmss)", tooltip: "\($head)\nPaused — click to resume\nRight-click to stop", class: "paused"}
+        elif $s.phase == "work" then
+          {text: "\($timer) \($left | mmss)", tooltip: "\($head)\nFocus — click to pause\nRight-click to stop", class: "active"}
         else
-            TIME=$(fmt_time "$REMAINING")
-            if [ "$STATE" = "work" ]; then
-                # class:"active" highlights the widget while a work session is running —
-                # the bar's command modules only special-case the literal string "active",
-                # unlike old waybar's per-class CSS colors (work/break/paused/done).
-                printf '{"text":" %s","tooltip":"Pomodoro — session %d\\nClick to pause","class":"active"}\n' "$TIME" "${SESSIONS:-0}"
-            else
-                printf '{"text":" %s","tooltip":"Break time\\nClick to pause","class":"break"}\n' "$TIME"
-            fi
-        fi
-        ;;
-    paused_*)
-        ORIG="${STATE#paused_}"
-        TIME=$(fmt_time "${REMAINING:-0}")
-        if [ "$ORIG" = "work" ]; then
-            printf '{"text":" %s","tooltip":"Paused — click to resume\\nSession %d","class":"paused"}\n' "$TIME" "${SESSIONS:-0}"
-        else
-            printf '{"text":" %s","tooltip":"Break paused — click to resume","class":"paused"}\n' "$TIME"
-        fi
-        ;;
-    done_work)
-        printf '{"text":" Done!","tooltip":"Session %d complete. Click to start break.","class":"active"}\n' "${SESSIONS:-0}"
-        ;;
-    done_break)
-        printf '{"text":" Ready","tooltip":"Break done. Click to start work.","class":"active"}\n'
-        ;;
-    *)
-        printf '{"text":" ","tooltip":"Click to start Pomodoro","class":"idle"}\n'
-        ;;
-esac
+          {text: "\($coffee) \($left | mmss)", tooltip: "\($head)\n\(if $s.phase == "long_break" then "Long break" else "Break" end) — click to pause\nRight-click to stop", class: "break"}
+        end
+    end
+' "$POMO_CACHE"
