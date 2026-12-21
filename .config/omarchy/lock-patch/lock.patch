@@ -1,0 +1,347 @@
+diff --git a/LockView.qml b/LockView.qml
+index 397d620..21591e2 100644
+--- a/LockView.qml
++++ b/LockView.qml
+@@ -1,5 +1,7 @@
+ import QtQuick
+ import QtQuick.Effects
++import Quickshell
++import Quickshell.Io
+ import qs.Commons
+ import qs.Commons as Commons
+ import qs.Ui
+@@ -22,6 +24,17 @@ Item {
+   property string passwordText: ""
+   property bool syncingPasswordText: false
+   property bool viewReady: false
++  // nicklas: show/hide toggle, clock, greeting and Caps Lock warning.
++  property int blankGeneration: 0
++  property bool revealPassword: false
++  property bool capsLockOn: false
++  property date now: new Date()
++  readonly property string userName: {
++    var name = Quickshell.env("USER") || ""
++    return name.length > 0 ? name.charAt(0).toUpperCase() + name.slice(1) : ""
++  }
++  readonly property int iconFontSize: Math.round(root.fieldFontSize * 1.1)
++  readonly property int iconGap: 12
+ 
+   readonly property string placeholderText: Commons.I18n.t("lock.enterPassword")
+   readonly property int fieldWidth: 381
+@@ -32,7 +45,8 @@ Item {
+   readonly property int passwordDotLetterSpacing: Math.round(Style.font.heading * 0.19)
+   // Space to keep clear on each side of the field for the fingerprint icon
+   // (icon width plus a gap) so the centered dots never run under it.
+-  readonly property real fingerprintReserve: fingerprintConfigured ? Math.round(fingerprintIcon.implicitWidth + 12) : 0
++  readonly property real fingerprintReserve: Math.round(revealButton.implicitWidth + iconGap
++    + (fingerprintConfigured ? fingerprintIcon.implicitWidth + iconGap : 0))
+   // Shrink the dots to fit once the password outgrows the field, so every
+   // keystroke stays visible — otherwise long passwords clip with no feedback.
+   readonly property real passwordDotScale: dotMetrics.advanceWidth > 0
+@@ -60,6 +74,15 @@ Item {
+     passwordTextEdited("")
+   }
+ 
++  function toggleReveal() {
++    revealPassword = !revealPassword
++    forcePasswordFocus()
++  }
++
++  function refreshCapsLock() {
++    if (!capsLockProc.running) capsLockProc.running = true
++  }
++
+   // Waking a DPMS-blanked display can stall the compositor for seconds while
+   // the monitor modesets, so the wake key's release arrives late and client-side
+   // key repeat floods the field with that character. A held key has no business
+@@ -84,6 +107,7 @@ Item {
+   onPasswordTextChanged: syncPasswordText()
+   // Shake on a wrong password, not on initial construction or reset to 0.
+   onFailedAttemptsChanged: {
++    revealPassword = false
+     if (!viewReady) return
+     if (failedAttempts > 0 && !Style.reduceMotion) {
+       shakeAnimation.restart()
+@@ -93,8 +117,10 @@ Item {
+     }
+   }
+   onInputEnabledChanged: {
++    revealPassword = false
+     if (inputEnabled) Qt.callLater(forcePasswordFocus)
+   }
++  onBlankGenerationChanged: revealPassword = false
+ 
+   // A VT switch, which the NVIDIA driver forces around every suspend, takes the
+   // keyboard away and Qt drops the field's focus with it. Nothing gives it back
+@@ -102,6 +128,7 @@ Item {
+   Window.onActiveFocusItemChanged: Qt.callLater(restorePasswordFocus)
+   Component.onCompleted: {
+     viewReady = true
++    refreshCapsLock()
+     syncPasswordText()
+     if (inputEnabled) Qt.callLater(forcePasswordFocus)
+   }
+@@ -116,6 +143,28 @@ Item {
+     text: "●".repeat(passwordInput.text.length)
+   }
+ 
++  // Any keyboard's Caps Lock LED counts; sysfs has no change events, so poll
++  // while shown and re-read on every key release.
++  Process {
++    id: capsLockProc
++    command: ["sh", "-c", "cat /sys/class/leds/*::capslock/brightness 2>/dev/null"]
++    stdout: StdioCollector {
++      waitForEnd: true
++      onStreamFinished: root.capsLockOn = /(^|\n)\s*[1-9]/.test(String(text || ""))
++    }
++  }
++
++  Timer {
++    interval: 1000
++    repeat: true
++    running: root.visible
++    triggeredOnStart: true
++    onTriggered: {
++      root.now = new Date()
++      root.refreshCapsLock()
++    }
++  }
++
+   Rectangle {
+     anchors.fill: parent
+     color: Commons.Color.background
+@@ -156,6 +205,64 @@ Item {
+       onPositionChanged: root.wakeRequested()
+     }
+ 
++    Column {
++      id: clockBlock
++      objectName: "lockClock"
++      anchors.horizontalCenter: parent.horizontalCenter
++      anchors.bottom: greeting.top
++      anchors.bottomMargin: Math.round(parent.height * 0.05)
++      spacing: 4
++      layer.enabled: true
++      layer.effect: MultiEffect {
++        shadowEnabled: true
++        shadowColor: Qt.rgba(0, 0, 0, 0.7)
++        shadowBlur: 1.0
++        shadowVerticalOffset: 2
++        shadowHorizontalOffset: 0
++      }
++
++      Text {
++        anchors.horizontalCenter: parent.horizontalCenter
++        textFormat: Text.PlainText
++        text: Qt.formatDateTime(root.now, "HH:mm")
++        color: Commons.Color.lock.text
++        font.family: Style.font.family
++        font.pixelSize: Style.font.display * 4
++        font.weight: Font.Light
++      }
++
++      Text {
++        anchors.horizontalCenter: parent.horizontalCenter
++        textFormat: Text.PlainText
++        text: root.now.toLocaleDateString(Qt.locale(), "dddd, d MMMM")
++        color: Commons.Color.lock.text
++        opacity: 0.85
++        font.family: Style.font.family
++        font.pixelSize: Math.round(Style.font.heading * 1.25)
++      }
++    }
++
++    Text {
++      id: greeting
++      objectName: "lockGreeting"
++      anchors.horizontalCenter: parent.horizontalCenter
++      anchors.bottom: inputField.top
++      anchors.bottomMargin: 20
++      textFormat: Text.PlainText
++      visible: root.userName.length > 0
++      text: "󰀄  " + root.userName
++      color: Commons.Color.lock.text
++      font.family: Style.font.family
++      font.pixelSize: Math.round(Style.font.heading * 1.25)
++      layer.enabled: true
++      layer.effect: MultiEffect {
++        shadowEnabled: true
++        shadowColor: Qt.rgba(0, 0, 0, 0.75)
++        shadowBlur: 1.0
++        shadowVerticalOffset: 1
++      }
++    }
++
+     BorderSurface {
+       id: inputField
+       width: root.fieldWidth
+@@ -196,15 +303,15 @@ Item {
+         clip: true
+         enabled: root.inputEnabled && !root.authenticatingPassword
+         readOnly: root.authenticatingPassword
+-        echoMode: TextInput.Password
++        echoMode: root.revealPassword ? TextInput.Normal : TextInput.Password
+         passwordCharacter: "\u25CF"
+         passwordMaskDelay: 0
+         color: Commons.Color.lock.text
+         selectionColor: Commons.Color.lock.selection
+         selectedTextColor: Commons.Color.lock.text
+         font.family: Style.font.family
+-        font.pixelSize: text.length > 0 ? Math.max(1, Math.floor(root.passwordDotFontSize * root.passwordDotScale)) : root.fieldFontSize
+-        font.letterSpacing: text.length > 0 ? root.passwordDotLetterSpacing * root.passwordDotScale : 0
++        font.pixelSize: text.length > 0 && !root.revealPassword ? Math.max(1, Math.floor(root.passwordDotFontSize * root.passwordDotScale)) : root.fieldFontSize
++        font.letterSpacing: text.length > 0 && !root.revealPassword ? root.passwordDotLetterSpacing * root.passwordDotScale : 0
+         cursorVisible: activeFocus && root.showPasswordCursor && text.length > 0
+         cursorDelegate: Rectangle {
+           width: 2
+@@ -221,6 +328,7 @@ Item {
+         }
+ 
+         onAccepted: {
++          root.revealPassword = false
+           var submitted = root.passwordText
+           root.passwordTextEdited("")
+           if (submitted.length > 0) root.submitPassword(submitted)
+@@ -235,8 +343,13 @@ Item {
+           if (event.key === Qt.Key_Escape || (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_U)) {
+             root.passwordTextEdited("")
+             event.accepted = true
++          } else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_R) {
++            root.toggleReveal()
++            event.accepted = true
+           }
+         }
++
++        Keys.onReleased: root.refreshCapsLock()
+       }
+ 
+       Text {
+@@ -262,28 +375,71 @@ Item {
+         id: fingerprintIcon
+         objectName: "fingerprintIndicator"
+         textFormat: Text.PlainText
+-        anchors.right: parent.right
+-        anchors.rightMargin: inputField.borderRight + 18
++        anchors.right: revealButton.left
++        anchors.rightMargin: root.iconGap
+         anchors.verticalCenter: parent.verticalCenter
+         visible: root.fingerprintConfigured
+         text: root.fingerprintUnavailable ? "󰺱" : "󰈷"
+         color: root.fingerprintUnavailable ? Commons.Color.lock.textError : Commons.Color.lock.placeholder
+         font.family: Style.font.family
+-        font.pixelSize: Math.round(root.fieldFontSize * 1.1)
++        font.pixelSize: root.iconFontSize
++        horizontalAlignment: Text.AlignHCenter
++        verticalAlignment: Text.AlignVCenter
++      }
++
++      // Show/hide the typed password (also Ctrl+R). Hidden again on submit,
++      // a failed attempt, a blank and every new lock.
++      Text {
++        id: revealButton
++        objectName: "revealPasswordButton"
++        textFormat: Text.PlainText
++        anchors.right: parent.right
++        anchors.rightMargin: inputField.borderRight + 18
++        anchors.verticalCenter: parent.verticalCenter
++        text: root.revealPassword ? "󰈉" : "󰈈"
++        color: revealMouse.containsMouse || root.revealPassword ? Commons.Color.lock.text : Commons.Color.lock.placeholder
++        font.family: Style.font.family
++        font.pixelSize: root.iconFontSize
+         horizontalAlignment: Text.AlignHCenter
+         verticalAlignment: Text.AlignVCenter
++
++        MouseArea {
++          id: revealMouse
++          anchors.fill: parent
++          anchors.margins: -8
++          hoverEnabled: true
++          cursorShape: Qt.PointingHandCursor
++          enabled: root.inputEnabled
++          onClicked: { root.wakeRequested(); root.toggleReveal() }
++        }
+       }
+     }
+ 
+     // The crossed-out icon has no meaning to a user who has never seen it — it
+     // is not intuitive that it signals a broken reader — so the words carry the
+     // explanation and the icon only reinforces it.
+-    Text {
+-      objectName: "fingerprintUnavailableNotice"
+-      textFormat: Text.PlainText
++    Column {
+       anchors.top: inputField.bottom
+       anchors.topMargin: 18
+       anchors.horizontalCenter: inputField.horizontalCenter
++      spacing: 8
++
++    Text {
++      objectName: "capsLockNotice"
++      textFormat: Text.PlainText
++      anchors.horizontalCenter: parent.horizontalCenter
++      visible: root.capsLockOn
++      text: "󰘲  Caps Lock is on"
++      color: Commons.Color.lock.text
++      font.family: Style.font.family
++      font.pixelSize: Style.font.heading
++      horizontalAlignment: Text.AlignHCenter
++    }
++
++    Text {
++      objectName: "fingerprintUnavailableNotice"
++      textFormat: Text.PlainText
++      anchors.horizontalCenter: parent.horizontalCenter
+       visible: root.fingerprintConfigured && root.fingerprintUnavailable
+       text: Commons.I18n.t("lock.fingerprintUnavailable")
+       color: Commons.Color.lock.textError
+@@ -292,5 +448,6 @@ Item {
+       font.italic: true
+       horizontalAlignment: Text.AlignHCenter
+     }
++    }
+   }
+ }
+diff --git a/Service.qml b/Service.qml
+index cd34971..305f08d 100644
+--- a/Service.qml
++++ b/Service.qml
+@@ -47,6 +47,8 @@ Item {
+   // Outputs the lock last saw, so only a display arriving counts as a wake.
+   property int knownScreenCount: 0
+   property bool previewVisible: false
++  // nicklas: bumped on every blank, so the view hides a revealed password.
++  property int blankGeneration: 0
+   property string enteredPassword: ""
+   property string pendingPassword: ""
+   property string failureMessage: ""
+@@ -371,6 +373,7 @@ Item {
+   }
+ 
+   function runBlank() {
++    blankGeneration += 1
+     pauseFingerprint()
+     if (!blankProcess.running) blankProcess.running = true
+   }
+@@ -546,6 +549,7 @@ Item {
+         failureMessage: root.failureMessage
+         failedAttempts: root.failedAttempts
+         inputEnabled: root.lockRequested
++        blankGeneration: root.blankGeneration
+         loadBackground: root.locked
+         passwordText: root.enteredPassword
+         onPasswordTextEdited: function(password) { root.enteredPassword = password }
+@@ -853,11 +857,12 @@ Item {
+ 
+   Timer {
+     id: idleBlankTimer
+-    readonly property int idleMs: 5000
++    // nicklas: 30 s instead of 5 s, so the lock stays lit while you reach for the keyboard.
++    readonly property int idleMs: 30000
+     // A resume reaches this as soon as the kernel thaws, seconds before the
+     // panel lights (on NVIDIA it waits out a VT switch and a modeset), so the
+     // idle run-up blanked the lock just as it appeared.
+-    readonly property int resumeMs: 15000
++    readonly property int resumeMs: 30000
+     interval: idleMs
+     repeat: false
+     property double armedAt: 0

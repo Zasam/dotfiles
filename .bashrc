@@ -106,6 +106,11 @@ claude() {
 
 alias sshadd='ssh-add ~/.ssh/id_ed25519'
 
+# ssh/ssh-add/git passphrase prompts echo a * per character (see ~/.local/bin/tty-askpass).
+if [[ -x $HOME/.local/bin/tty-askpass ]]; then
+  export SSH_ASKPASS=$HOME/.local/bin/tty-askpass SSH_ASKPASS_REQUIRE=prefer
+fi
+
 # Atlas
 agent-deploy() {
   /home/nicklas/dev/projects/ATLAS/clients/screentime-agent/deploy.sh

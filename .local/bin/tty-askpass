@@ -1,0 +1,64 @@
+#!/bin/bash
+# SSH_ASKPASS helper that reads from the terminal and shows a * per typed character.
+# OpenSSH's own prompt turns echo off with no option to show feedback; with
+# SSH_ASKPASS_REQUIRE=prefer (set in ~/.bashrc) ssh, ssh-add and git call this instead.
+# Prompt in $1, answer on stdout. Without a terminal it fails instead of hanging.
+
+exec 3<>/dev/tty 2>/dev/null || {
+  echo "tty-askpass: no terminal to ask on" >&2
+  exit 1
+}
+
+prompt=${1:-Passphrase: }
+
+# ssh-agent confirmation (ssh-add -c): plain yes/no, exit status is the answer.
+if [[ ${SSH_ASKPASS_PROMPT:-} == confirm ]]; then
+  printf '%s (yes/no) ' "$prompt" >&3
+  IFS= read -r answer <&3
+  [[ ${answer,,} == y || ${answer,,} == yes ]]
+  exit
+fi
+
+# Not secrets: host-key yes/no questions and git's username prompt stay visible.
+mask=1
+case $prompt in
+  *"(yes/no"* | Username*) mask=0 ;;
+esac
+
+saved_stty=$(stty -g <&3)
+restore() { stty "$saved_stty" <&3; }
+trap restore EXIT
+trap 'printf "\n" >&3; exit 130' INT TERM
+
+printf '%s' "$prompt" >&3
+stty -echo -icanon min 1 time 0 <&3
+
+answer=""
+while IFS= read -r -n1 -d '' char <&3; do
+  case $char in
+    $'\n' | $'\r' | "") break ;;
+    $'\x7f' | $'\b')
+      if [[ -n $answer ]]; then
+        answer=${answer%?}
+        printf '\b \b' >&3
+      fi
+      ;;
+    $'\x15') # Ctrl+U clears the line
+      while [[ -n $answer ]]; do
+        answer=${answer%?}
+        printf '\b \b' >&3
+      done
+      ;;
+    $'\x04') # Ctrl+D aborts
+      printf '\n' >&3
+      exit 1
+      ;;
+    *)
+      answer+=$char
+      if ((mask)); then printf '*' >&3; else printf '%s' "$char" >&3; fi
+      ;;
+  esac
+done
+printf '\n' >&3
+
+printf '%s\n' "$answer"

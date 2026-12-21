@@ -1,0 +1,74 @@
+#!/bin/bash
+# Rebuild the customized lock screen (nicklas.lock) from Omarchy's stock
+# omarchy.lock plus lock.patch beside this script, then switch the shell to it.
+# Run after an Omarchy update changes the stock lock, so the clone picks up
+# upstream fixes. Fails loudly, leaving the current clone in place, when the
+# patch no longer applies.
+#
+# What lock.patch changes: 30 s before the locked screen blanks (stock 5 s,
+# 15 s after resume), a clock/date and name above the field, a Caps Lock
+# warning, and a show/hide password button (also Ctrl+R).
+#
+#   resync           rebuild from stock + patch and enable it
+#   resync --stock   switch back to the stock lock (keeps the clone on disk)
+
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+patch_file="$here/lock.patch"
+plugins_dir="$HOME/.config/omarchy/plugins"
+new_id="${USER:-$(id -un)}.lock"
+target="$plugins_dir/$new_id"
+
+fail() {
+  echo "resync: $*" >&2
+  exit 1
+}
+
+if [[ ${1:-} == --stock ]]; then
+  omarchy-plugin-disable "$new_id"
+  echo "Switched back to the stock lock screen."
+  exit 0
+fi
+
+stock_dir=$(omarchy-plugin-catalog | jq -r '.[] | select(.firstParty and .id == "omarchy.lock") | .sourceDir')
+[[ -d $stock_dir ]] || fail "stock omarchy.lock not found"
+[[ -f $patch_file ]] || fail "missing $patch_file"
+
+mkdir -p "$plugins_dir"
+stage=$(mktemp -d "$plugins_dir/.lock-resync.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+
+cp -aL "$stock_dir/." "$stage/"
+(cd "$stage" && git apply --check -p1 "$patch_file") ||
+  fail "lock.patch no longer applies to this Omarchy's lock; current clone left untouched"
+(cd "$stage" && git apply -p1 "$patch_file")
+
+jq --arg id "$new_id" '
+  .id = $id |
+  .name = "My Lock Screen" |
+  .omarchy = ((.omarchy // {}) + {clonedFrom: "omarchy.lock"})
+' "$stage/manifest.json" >"$stage/manifest.json.tmp"
+mv "$stage/manifest.json.tmp" "$stage/manifest.json"
+
+omarchy-plugin-validate "$stage" >/dev/null || fail "patched plugin failed validation"
+
+# The previous build is kept beside this script, outside the plugin scan path.
+if [[ -e $target ]]; then
+  backup="$here/previous-build"
+  rm -rf "$backup"
+  mv "$target" "$backup"
+fi
+mv "$stage" "$target"
+trap - EXIT
+
+omarchy-shell shell rescanPlugins >/dev/null
+for ((attempt = 0; attempt < 40; attempt++)); do
+  omarchy-plugin-list --json | jq -e --arg id "$new_id" 'any(.[]; .id == $id)' >/dev/null && break
+  sleep 0.05
+done
+omarchy-plugin-enable "$new_id" >/dev/null
+# The shell never reloads a running lock service from changed files, so restart it.
+omarchy restart shell >/dev/null
+echo "Lock screen rebuilt from $(pacman -Q omarchy 2>/dev/null || echo 'stock') + lock.patch and enabled as $new_id."
+echo "Check it without locking: omarchy-shell lock preview   (click to close)"
