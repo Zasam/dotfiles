@@ -1,0 +1,47 @@
+#!/bin/bash
+# After `omarchy update`: rebuild the patched lock and login screens, but only
+# when the update changed the stock files they were built from, and tell you
+# when the shared package list (pkg-sync) has something pending here.
+# Runs inside the update's terminal while its sudo authorization is still
+# active (omarchy-update calls `omarchy-hook post-update`), so the login
+# resync's sudo steps don't prompt. Never fails the update: a resync that
+# can't apply its patch changes nothing and leaves a notification.
+set -uo pipefail
+
+patches="$HOME/.config/omarchy"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-patches/lock.stock"
+
+notify() {
+  notify-send --urgency="$1" --app-name="omarchy update" "$2" "$3" || true
+}
+
+resync() {
+  local name=$1
+  echo "Stock $name screen changed: running $name-patch/resync"
+  if ! "$patches/$name-patch/resync"; then
+    notify critical "$name screen patch failed" \
+      "Stock $name screen is back for now; $name-patch needs a look (see the update log)."
+  fi
+}
+
+# Login + boot unlock screen: installed only where login-patch/resync ran once.
+login_hashes=/usr/local/share/nicklas-splash/stock.sha256
+if [[ -f $login_hashes ]] && ! sha256sum --quiet --check "$login_hashes" >/dev/null 2>&1; then
+  resync login
+fi
+
+# Lock screen: only where the clone is in use. No record yet counts as changed,
+# so the first update after this hook lands records one.
+if [[ -d $patches/plugins/$USER.lock ]]; then
+  stock_dir=$(sed -n 1p "$state" 2>/dev/null)
+  recorded=$(sed -n 2p "$state" 2>/dev/null)
+  if [[ -z $stock_dir || -z $recorded ]] ||
+    [[ $("$patches/lock-patch/stock-hash" "$stock_dir" 2>/dev/null) != "$recorded" ]]; then
+    resync lock
+  fi
+fi
+
+if command -v pkg-sync >/dev/null && ! pkg-sync --check >/dev/null 2>&1; then
+  notify normal "Shared packages pending" "Run pkg-sync to see what this machine is missing."
+fi
+exit 0

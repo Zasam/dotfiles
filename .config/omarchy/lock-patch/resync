@@ -32,7 +32,9 @@ if [[ ${1:-} == --stock ]]; then
 fi
 
 stock_dir=$(omarchy-plugin-catalog | jq -r '.[] | select(.firstParty and .id == "omarchy.lock") | .sourceDir')
-[[ -d $stock_dir ]] || fail "stock omarchy.lock not found"
+# Absolute and a real plugin: an empty answer (no running session, e.g. over SSH)
+# must not reach the cp -aL "$stock_dir/." below, which would copy "/".
+[[ $stock_dir == /* && -f $stock_dir/manifest.json ]] || fail "stock omarchy.lock not found (run this inside the desktop session)"
 [[ -f $patch_file ]] || fail "missing $patch_file"
 
 mkdir -p "$plugins_dir"
@@ -70,5 +72,10 @@ done
 omarchy-plugin-enable "$new_id" >/dev/null
 # The shell never reloads a running lock service from changed files, so restart it.
 omarchy restart shell >/dev/null
+
+# What this build was made from, for the post-update hook's "did the stock lock change?".
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-patches"
+mkdir -p "$state_dir"
+printf '%s\n%s\n' "$stock_dir" "$("$here/stock-hash" "$stock_dir")" >"$state_dir/lock.stock"
 echo "Lock screen rebuilt from $(pacman -Q omarchy 2>/dev/null || echo 'stock') + lock.patch and enabled as $new_id."
 echo "Check it without locking: omarchy-shell lock preview   (click to close)"

@@ -1,0 +1,18 @@
+#!/bin/bash
+# Prints one hash over every file of Omarchy's stock lock plugin (relative paths,
+# sorted), so adding, removing or editing any file changes it. resync records it
+# after a rebuild; the post-update hook (hooks/post-update.d/50-patch-resync)
+# compares it to tell whether an update changed the stock lock.
+#
+#   stock-hash <stock lock dir>
+set -euo pipefail
+
+dir=${1:-}
+# Refuse anything but an absolute path to a plugin folder: an empty or wrong
+# argument must never turn into hashing (or anyone copying) "/".
+if [[ $dir != /* || ! -f $dir/manifest.json ]]; then
+  echo "stock-hash: not a lock plugin folder: '$dir'" >&2
+  exit 1
+fi
+cd "$dir"
+find -L . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
