@@ -167,6 +167,16 @@
     "lock": 1800,
     "screensaver": 900
   },
-  "plugins": [],
-  "version": 1
+  "plugins": [
+    {
+      "id": "nicklas.lock"
+    }
+  ],
+  "version": 1,
+  "disabledPlugins": [
+    "omarchy.lock"
+  ],
+  "cloneSourceRestores": [
+    "nicklas.lock"
+  ]
 }
