@@ -1,0 +1,44 @@
+#!/bin/bash
+# mkinitcpio install hook, installed by login-patch/resync as
+# /etc/initcpio/install/nicklas-splash and run right after omarchy-splash
+# (zz-nicklas-splash.conf puts it there). It lays the patched UI that resync
+# built over the stock files omarchy-splash copied into the boot image, and
+# adds what the patch needs there: the desktop's font and the local timezone
+# (without it the clock shows UTC).
+#
+# When an Omarchy update has changed the stock splash since that build, the
+# patched files may no longer fit it: the image keeps the stock screen then,
+# until resync runs again.
+
+build() {
+  local dir=/usr/local/share/nicklas-splash file zone
+
+  if ! sha256sum --quiet --status -c "$dir/stock.sha256" 2>/dev/null; then
+    warning "nicklas-splash: Omarchy's splash changed since login-patch/resync last ran; this image keeps the stock unlock screen"
+    return 0
+  fi
+
+  for file in "$dir"/ui/*; do
+    [[ $file == */greeter.qml ]] && continue
+    add_file "$file" "/usr/lib/omarchy-splash/ui/${file##*/}"
+  done
+
+  for file in /usr/share/fonts/TTF/CaskaydiaMonoNerdFontMono-Light.ttf \
+    /usr/share/fonts/TTF/CaskaydiaMonoNerdFontMono-Regular.ttf; do
+    if [[ -f $file ]]; then
+      add_file "$file"
+    fi
+  done
+
+  zone=$(readlink -f /etc/localtime || true)
+  if [[ -f $zone ]]; then
+    add_file "$zone" /etc/localtime
+  fi
+}
+
+help() {
+  cat <<HELPEOF
+Overlays the patched Omarchy boot splash (clock, name, Caps Lock warning,
+Ctrl+R) built by ~/.config/omarchy/login-patch/resync. Runs after omarchy-splash.
+HELPEOF
+}

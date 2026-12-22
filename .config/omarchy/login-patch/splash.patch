@@ -1,0 +1,169 @@
+diff --git a/Password.qml b/Password.qml
+index 19508dc..7d13149 100644
+--- a/Password.qml
++++ b/Password.qml
+@@ -42,6 +42,10 @@ QtObject {
+     if (key === Qt.Key_Tab && !extraModifiers) {
+       return !isAutoRepeat && fieldVisible ? "toggleReveal" : "ignore"
+     }
++    // nicklas: Ctrl+R toggles too, as on the lock screen.
++    if (key === Qt.Key_R && extraModifiers === Qt.ControlModifier) {
++      return !isAutoRepeat && fieldVisible ? "toggleReveal" : "ignore"
++    }
+     if (key === Qt.Key_F8 && (modifiers & Qt.AltModifier)) {
+       return "reveal"
+     }
+diff --git a/Splash.qml b/Splash.qml
+index 567f63b..0fc0a44 100644
+--- a/Splash.qml
++++ b/Splash.qml
+@@ -1,5 +1,6 @@
+ import QtQuick
+ import Quickshell
++import Quickshell.Io
+ import Quickshell.Wayland
+ 
+ // One screen of the splash, laid out as the Omarchy Plymouth theme laid it
+@@ -39,6 +40,59 @@ PanelWindow {
+     source: "file:///usr/share/fonts/noto/NotoSansMono-Regular.ttf"
+   }
+ 
++  // nicklas: a clock, date and name above the logo and a Caps Lock warning
++  // under the field, as on the lock screen (~/.config/omarchy/lock-patch).
++  // The fonts are the desktop's; the boot image carries them too
++  // (/etc/initcpio/install/nicklas-splash). Noto Sans Mono stands in for any
++  // that is missing.
++  FontLoader {
++    id: clockFont
++    source: "file:///usr/share/fonts/TTF/CaskaydiaMonoNerdFontMono-Light.ttf"
++  }
++  FontLoader {
++    id: textFont
++    source: "file:///usr/share/fonts/TTF/CaskaydiaMonoNerdFontMono-Regular.ttf"
++  }
++
++  property date now: new Date()
++  property bool capsLockOn: false
++  // The name to greet, from the `name` file beside this one (written by
++  // login-patch/resync), which the boot image carries beside it too.
++  readonly property string userName: nameFile.text().trim()
++
++  FileView {
++    id: nameFile
++    path: Qt.resolvedUrl("name").toString().replace(/^file:\/\//, "")
++    blockLoading: true
++    printErrors: false
++  }
++
++  // Any keyboard's Caps Lock LED counts. sysfs has no change events, so
++  // poll every second and re-read on every key release.
++  Process {
++    id: capsLockProc
++    command: ["sh", "-c", "cat /sys/class/leds/*::capslock/brightness 2>/dev/null"]
++    stdout: StdioCollector {
++      waitForEnd: true
++      onStreamFinished: window.capsLockOn = /(^|\n)\s*[1-9]/.test(String(text || ""))
++    }
++  }
++
++  function refreshCapsLock() {
++    if (!capsLockProc.running) capsLockProc.running = true
++  }
++
++  Timer {
++    interval: 1000
++    repeat: true
++    running: true
++    triggeredOnStart: true
++    onTriggered: {
++      window.now = new Date()
++      window.refreshCapsLock()
++    }
++  }
++
+   // No cursor over the splash, as over Plymouth's, until the pointer moves
+   // while the field is up, for the eye. The compositor hides it again once it
+   // rests or a key is typed (shell.qml, greeter.lua). A compositor entering
+@@ -66,6 +120,49 @@ PanelWindow {
+     password.revealed = shown && field.visible
+   }
+ 
++  Column {
++    anchors.horizontalCenter: parent.horizontalCenter
++    anchors.bottom: logo.top
++    anchors.bottomMargin: 56
++    spacing: 6
++
++    Text {
++      anchors.horizontalCenter: parent.horizontalCenter
++      textFormat: Text.PlainText
++      text: Qt.formatDateTime(window.now, "HH:mm")
++      font.family: clockFont.status === FontLoader.Ready ? clockFont.name : mono.name
++      font.pixelSize: 96
++      color: window.colors.foreground
++    }
++
++    Text {
++      anchors.horizontalCenter: parent.horizontalCenter
++      textFormat: Text.PlainText
++      text: window.now.toLocaleDateString(Qt.locale("en_US"), "dddd, d MMMM")
++      font.family: textFont.status === FontLoader.Ready ? textFont.name : mono.name
++      font.pixelSize: 22
++      color: window.colors.foreground
++      opacity: 0.85
++    }
++
++    Item {
++      width: 1
++      height: 18
++      visible: greeting.visible
++    }
++
++    Text {
++      id: greeting
++      anchors.horizontalCenter: parent.horizontalCenter
++      visible: window.userName.length > 0
++      textFormat: Text.PlainText
++      text: window.userName
++      font.family: textFont.status === FontLoader.Ready ? textFont.name : mono.name
++      font.pixelSize: 22
++      color: window.colors.accent
++    }
++  }
++
+   Logo {
+     id: logo
+     anchors.centerIn: parent
+@@ -238,10 +335,23 @@ PanelWindow {
+     }
+   }
+ 
+-  // A boot hook's message, under the field or the bar.
+   Text {
++    id: capsLockWarning
++    visible: field.visible && window.capsLockOn
+     x: (parent.width - width) / 2
+     y: field.y + field.height + 24
++    text: "Caps Lock is on"
++    textFormat: Text.PlainText
++    font.family: mono.name
++    font.pixelSize: 16
++    color: window.colors.error
++  }
++
++  // A boot hook's message, under the field or the bar (and the Caps Lock
++  // warning).
++  Text {
++    x: (parent.width - width) / 2
++    y: field.y + field.height + 24 + (capsLockWarning.visible ? 28 : 0)
+     width: Math.min(implicitWidth, parent.width - 80)
+     text: window.shell.message ?? ""
+     textFormat: Text.PlainText
+@@ -275,6 +385,7 @@ PanelWindow {
+     // when more than one is configured. Escape (or Ctrl+[) is the shell's to
+     // handle.
+     Keys.onReleased: event => {
++      window.refreshCapsLock()
+       if (event.key === Qt.Key_F8 && !event.isAutoRepeat && window.password.revealHeld) {
+         window.reveal(false)
+       }

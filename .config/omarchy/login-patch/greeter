@@ -1,0 +1,12 @@
+#!/bin/bash
+# greetd's login screen with the patched UI: installed by login-patch/resync as
+# /usr/local/share/nicklas-splash/greeter, which /etc/greetd/config.toml names.
+# Once an Omarchy update has changed the stock files the patch was built from,
+# it runs Omarchy's own greeter instead, until resync runs again.
+
+dir=/usr/local/share/nicklas-splash
+
+if ! sha256sum --quiet --status -c "$dir/stock.sha256" 2>/dev/null; then
+  exec /usr/share/omarchy/default/splash/greeter "$@"
+fi
+exec "$dir/greeter-patched" "$@"

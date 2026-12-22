@@ -1,0 +1,104 @@
+#!/bin/bash
+# Rebuild the customized boot unlock screen and login screen from Omarchy's
+# stock splash UI (/usr/share/omarchy/default/splash/ui) plus splash.patch
+# beside this script, and switch both to it. The companion of
+# ../lock-patch/resync, which does the same for the lock screen.
+#
+# What splash.patch changes: a clock, date and name above the logo, a
+# Caps Lock warning under the field, and Ctrl+R to show/hide the password
+# (besides the stock eye, Tab and Alt+F8).
+#
+# Where it goes (needs sudo):
+#   /usr/local/share/nicklas-splash/          patched UI, greeter, stock hashes
+#   /etc/initcpio/install/nicklas-splash      boot image hook (nicklas-splash.hook)
+#   /etc/mkinitcpio.conf.d/zz-nicklas-splash.conf   runs it after omarchy-splash
+#   /etc/greetd/config.toml                   login screen command -> our greeter
+# then rebuilds the boot images. Both screens fall back to the stock UI by
+# themselves once an Omarchy update changes the stock files; run this again
+# after such an update. The login screen change takes effect at the next boot.
+#
+#   resync           rebuild from stock + patch and enable it
+#   resync --stock   switch both screens back to stock (and rebuild the images)
+
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+stock=/usr/share/omarchy/default/splash
+dest=/usr/local/share/nicklas-splash
+hook=/etc/initcpio/install/nicklas-splash
+dropin=/etc/mkinitcpio.conf.d/zz-nicklas-splash.conf
+greetd=/etc/greetd/config.toml
+stock_command="$stock/greeter"
+our_command="$dest/greeter"
+
+fail() {
+  echo "resync: $*" >&2
+  exit 1
+}
+
+rebuild_images() {
+  echo "Rebuilding the boot images..."
+  sudo /usr/share/omarchy/bin/omarchy-boot-rebuild
+}
+
+if [[ ${1:-} == --stock ]]; then
+  sudo rm -f "$hook" "$dropin"
+  sudo sed -i "s|^command = \"$our_command |command = \"$stock_command |" "$greetd"
+  rebuild_images
+  echo "Switched back to the stock unlock and login screens (from the next boot); $dest stays on disk."
+  exit 0
+fi
+
+[[ -f $here/splash.patch ]] || fail "missing $here/splash.patch"
+[[ -d $stock/ui ]] || fail "stock splash UI not found at $stock/ui"
+
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+
+mkdir "$stage/ui"
+cp "$stock"/ui/*.qml "$stage/ui/"
+(cd "$stage/ui" && git apply --check -p1 "$here/splash.patch") ||
+  fail "splash.patch no longer applies to this Omarchy's splash; nothing changed"
+(cd "$stage/ui" && git apply -p1 "$here/splash.patch")
+
+# The name above the field: the account's full name, else the capitalized login.
+name=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)
+[[ -n $name ]] || name=${USER^}
+printf '%s\n' "$name" >"$stage/ui/name"
+
+# Omarchy's greeter and its Hyprland config, pointed at the patched UI.
+sed "s|$stock/ui/greeter.qml|$dest/ui/greeter.qml|" "$stock/greeter.lua" >"$stage/greeter.lua"
+grep -qF "$dest/ui/greeter.qml" "$stage/greeter.lua" || fail "greeter.lua no longer names ui/greeter.qml"
+sed "s|$stock/greeter.lua|$dest/greeter.lua|" "$stock/greeter" >"$stage/greeter-patched"
+grep -qF "$dest/greeter.lua" "$stage/greeter-patched" || fail "greeter no longer names greeter.lua"
+cp "$here/greeter" "$stage/greeter"
+chmod 755 "$stage/greeter" "$stage/greeter-patched"
+
+# What the build was made from: the hook and the greeter fall back to stock
+# when any of it changes.
+sha256sum "$stock"/ui/*.qml "$stock/greeter" "$stock/greeter.lua" \
+  /etc/initcpio/install/omarchy-splash >"$stage/stock.sha256"
+
+chmod -R a+rX "$stage"
+sudo rm -rf "$dest.new"
+sudo cp -a "$stage" "$dest.new"
+sudo chown -R root:root "$dest.new"
+sudo rm -rf "$dest.old"
+if [[ -e $dest ]]; then sudo mv "$dest" "$dest.old"; fi
+sudo mv "$dest.new" "$dest"
+sudo rm -rf "$dest.old"
+
+sudo install -m644 "$here/nicklas-splash.hook" "$hook"
+sudo install -m644 "$here/zz-nicklas-splash.conf" "$dropin"
+
+if grep -q "^command = \"$stock_command " "$greetd"; then
+  sudo cp -a "$greetd" "$greetd.before-nicklas"
+  sudo sed -i "s|^command = \"$stock_command |command = \"$our_command |" "$greetd"
+elif ! grep -q "^command = \"$our_command " "$greetd"; then
+  echo "resync: $greetd names neither greeter; login screen left as it is" >&2
+fi
+
+rebuild_images
+
+echo "Unlock and login screens rebuilt from $(pacman -Q omarchy 2>/dev/null || echo 'stock') + splash.patch."
+echo "Both take effect at the next boot (the login screen shows after logging out)."
