@@ -25,6 +25,7 @@ alias dev='cd ~/dev/projects'
 alias data='/home/nicklas/Data'
 alias files='xdg-open .'
 alias dot='/usr/bin/git --git-dir="$HOME/.dotfiles" --work-tree="$HOME"'
+alias dotlg='lazygit --git-dir="$HOME/.dotfiles" --work-tree="$HOME"'
 if [ -f /usr/share/bash-completion/completions/git ]; then
   source /usr/share/bash-completion/completions/git
   __git_complete dot _git

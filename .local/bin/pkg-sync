@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Keeps the packages both machines should have in step, from the tracked list
+# ~/.config/packages/shared.txt (opt-in: machine-specific packages stay off it).
+#
+#   pkg-sync              show what's pending here, then ask before acting:
+#                         install what the list has and this machine lacks;
+#                         offer to uninstall what was dropped from the list since
+#                         this machine's last run (each one confirmed)
+#   pkg-sync --check      report only; exit 1 when something is pending
+#   pkg-sync add <pkg…>   install (if needed) and put on the list
+#   pkg-sync remove <pkg…>  take off the list, offer to uninstall here
+#
+# "Last run" is ~/.local/state/pkg-sync/last-list (untracked, per machine). A
+# removal you decline isn't offered again: the package stays on this machine.
+# Nothing here commits; it prints the dot command that shares the list.
+set -euo pipefail
+
+list=${PKG_SYNC_LIST:-$HOME/.config/packages/shared.txt}
+last=${XDG_STATE_HOME:-$HOME/.local/state}/pkg-sync/last-list
+
+die() {
+  echo "pkg-sync: $*" >&2
+  exit 1
+}
+
+# Package names from a list file: comments (# …, whole-line or trailing) and blanks dropped.
+names() { sed 's/#.*//; s/[[:space:]]//g; /^$/d' "$1" | LC_ALL=C sort -u; }
+
+installed() { pacman -Qq | LC_ALL=C sort -u; }
+
+# Repo packages are the ones pacman's sync databases know; everything else is AUR.
+in_repos() { pacman -Si -- "$1" >/dev/null 2>&1; }
+
+confirm() { # confirm <question> <default y|n>
+  local answer
+  read -r -p "$1 " answer || answer=
+  answer=${answer:-$2}
+  [[ $answer == [yY]* ]]
+}
+
+install_pkgs() {
+  local repo=() aur=() pkg
+  for pkg in "$@"; do
+    if in_repos "$pkg"; then repo+=("$pkg"); else aur+=("$pkg"); fi
+  done
+  if ((${#repo[@]})); then sudo pacman -S --needed -- "${repo[@]}"; fi
+  if ((${#aur[@]})); then yay -S --needed -- "${aur[@]}"; fi
+}
+
+save_last() {
+  mkdir -p "$(dirname "$last")"
+  names "$list" >"$last"
+}
+
+share_hint() {
+  echo
+  echo "Share it with the other machine:"
+  echo "  dot add ~/.config/packages/shared.txt && dot commit -m 'packages: …' && dot push"
+}
+
+# Rewrites the list's package lines in sorted order; leading comment lines stay on top.
+write_list() { # write_list <file with package lines>
+  local tmp
+  tmp=$(mktemp "$list.XXXXXX")
+  {
+    sed -n '/^[[:space:]]*\(#\|$\)/!q; p' "$list"
+    LC_ALL=C sort -u "$1"
+  } >"$tmp"
+  mv "$tmp" "$list"
+}
+
+# The list's package lines (everything after the leading comment block), blanks dropped.
+list_body() { awk 'body || !/^[[:space:]]*(#|$)/ { body = 1; if (!/^[[:space:]]*$/) print }' "$list"; }
+
+valid_name() { [[ $1 =~ ^[a-z0-9@._+][a-z0-9@._+-]*$ ]] || die "not a package name: $1"; }
+
+[[ $EUID -ne 0 ]] || die "run as your user, not root (it uses sudo itself)"
+[[ -f $list ]] || die "no list at $list"
+
+case ${1:-} in
+add)
+  shift
+  (($#)) || die "usage: pkg-sync add <pkg…>"
+  for pkg in "$@"; do valid_name "$pkg"; done
+  missing=()
+  for pkg in "$@"; do pacman -Qq -- "$pkg" >/dev/null 2>&1 || missing+=("$pkg"); done
+  if ((${#missing[@]})); then install_pkgs "${missing[@]}"; fi
+  body=$(mktemp)
+  trap 'rm -f "$body"' EXIT
+  { list_body; printf '%s\n' "$@"; } >"$body"
+  write_list "$body"
+  save_last
+  echo "On the list: $*"
+  share_hint
+  ;;
+remove)
+  shift
+  (($#)) || die "usage: pkg-sync remove <pkg…>"
+  for pkg in "$@"; do valid_name "$pkg"; done
+  body=$(mktemp)
+  trap 'rm -f "$body"' EXIT
+  list_body |
+    awk -v drop="$*" 'BEGIN { n = split(drop, d, " "); for (i = 1; i <= n; i++) skip[d[i]] = 1 }
+      { name = $0; sub(/#.*/, "", name); gsub(/[[:space:]]/, "", name); if (!(name in skip)) print }' >"$body"
+  write_list "$body"
+  for pkg in "$@"; do
+    if pacman -Qq -- "$pkg" >/dev/null 2>&1 && confirm "Uninstall $pkg here too? [y/N]" n; then
+      sudo pacman -Rns -- "$pkg"
+    fi
+  done
+  save_last
+  echo "Off the list: $*"
+  share_hint
+  ;;
+--check | "")
+  have=$(installed)
+  mapfile -t missing < <(LC_ALL=C comm -23 <(names "$list") <(echo "$have"))
+  dropped=()
+  if [[ -f $last ]]; then
+    mapfile -t dropped < <(LC_ALL=C comm -23 "$last" <(names "$list") | LC_ALL=C comm -12 - <(echo "$have"))
+  fi
+  if ((${#missing[@]} == 0 && ${#dropped[@]} == 0)); then
+    echo "In step with the shared list ($(names "$list" | wc -l) packages)."
+    [[ ${1:-} == --check ]] || save_last
+    exit 0
+  fi
+  ((${#missing[@]} == 0)) || echo "Missing here (${#missing[@]}): ${missing[*]}"
+  ((${#dropped[@]} == 0)) || echo "Dropped from the list, still installed (${#dropped[@]}): ${dropped[*]}"
+  [[ ${1:-} != --check ]] || exit 1
+
+  if ((${#missing[@]})) && confirm "Install the missing packages? [Y/n]" y; then
+    install_pkgs "${missing[@]}"
+  fi
+  for pkg in "${dropped[@]}"; do
+    if confirm "Uninstall $pkg? [y/N]" n; then sudo pacman -Rns -- "$pkg"; fi
+  done
+  save_last
+  ;;
+*)
+  die "unknown command '$1' (pkg-sync, pkg-sync --check, pkg-sync add|remove <pkg…>)"
+  ;;
+esac

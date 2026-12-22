@@ -49,8 +49,12 @@ session under `$HOME`. `~/README.md` is the repo's cheat-sheet.
   configs via skip-worktree (`dot ls-files -v | grep ^S`). A pushed change to one of those
   stops the laptop's pull: there, save the file, `update-index --no-skip-worktree`,
   `checkout --` it, fast-forward, copy the saved file back, `--skip-worktree` again.
-- Installed packages are not synced: when a session installs something on one machine that
-  both should have, say so, so it gets installed on the other too.
+- Packages both machines should have are listed in `~/.config/packages/shared.txt`: when a
+  session installs one of those, use `pkg-sync add <pkg>` (installs + lists it), then commit
+  and push the list; the other machine's `pkg-sync` installs it after asking.
+- After `omarchy update`, the hook `post-update.d/50-patch-resync` resyncs the patched lock and
+  login screens when the stock files changed; a manual resync is needed only when it notified
+  that a patch failed. Both resyncs must run inside the desktop session, never over SSH.
 
 ## Where Claude sessions start
 

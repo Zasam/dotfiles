@@ -13,6 +13,7 @@ binding and bar module. Add a line in the same commit that adds the thing.
 |---|---|
 | `laptop-desktop [output…]` | Opens omarchy-predator's running session in VNC viewers, one window per monitor, over an SSH tunnel (LAN only). Also in the app launcher as "Laptop Desktop" (failures → notification + `journalctl -t laptop-desktop`). Use Super+Shift+Esc to pass keys through. |
 | `dot-pull` | Fast-forwards the dotfiles to `origin/main` (fetch + `merge --ff-only`, never overwrites); notifies when it can't. Run hourly by `dot-pull.timer` (user), enabled on the laptop only: `systemctl --user enable --now dot-pull.timer`. |
+| `pkg-sync` | Keeps the packages both machines should have in step, from `.config/packages/shared.txt` (opt-in; machine-specific packages stay off). Plain `pkg-sync` shows what's missing here (and what was dropped from the list since the last run) and asks before installing/uninstalling; `--check` only reports; `add`/`remove <pkg…>` edit the list. Commit and push the list afterwards. |
 | `huion-pad-keys` | Maps the Huion WH1409's 12 express keys to LibreSprite shortcuts via a virtual keyboard. Runs as `huion-pad-keys.service` (user), needs `.config/huion-pad-keys/70-huion-pad.rules` in `/etc/udev/rules.d/`. |
 
 ## Shell (`.bashrc`)
@@ -20,7 +21,7 @@ binding and bar module. Add a line in the same commit that adds the thing.
 | Alias / function | What it does |
 |---|---|
 | `dev` | `cd ~/dev/projects` |
-| `dot` | git for this repo |
+| `dot` · `dotlg` | git · lazygit for this repo |
 | `fcd` | fuzzy-pick a directory (fd + fzf) and `cd` into it |
 | `claude` | wrapper: refuses to start in `~/dev` or `~/dev/releases` |
 | `atlas-deploy`, `agent-deploy` | run ATLAS's `atlas/deploy.sh` / `agent/deploy.sh` |
@@ -54,6 +55,13 @@ click handlers open Atlas pages with `atlas-open.sh <route>`.
 | `resources` | CPU + RAM |
 | `kdeconnect` | paired phone's reachability + battery |
 | `screentime` | today's active screen time from Atlas; tooltip: right now, vs. 7-day average, categories, top apps/sites; click opens Atlas › Screen time |
+
+## Omarchy hooks (`.config/omarchy/hooks/`)
+
+| Hook | What it does |
+|---|---|
+| `post-update.d/50-patch-resync` | After `omarchy update`: reruns `lock-patch/resync` / `login-patch/resync` only when the update changed the stock files the patched screens were built from (lock: hash recorded by its resync via `lock-patch/stock-hash`; login: `/usr/local/share/nicklas-splash/stock.sha256`). A patch that no longer applies leaves the stock screen and a notification. Also notifies when `pkg-sync --check` has something pending. |
+| `theme-set.d/20-cursor`, `30-zellij` | follow the theme's cursor and zellij colors |
 
 ## Launcher entries (`.local/share/applications/`)
 
