@@ -1,0 +1,10 @@
+[Unit]
+Description=Pull the dotfiles hourly (enabled on the laptop only)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

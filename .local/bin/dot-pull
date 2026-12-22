@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Fast-forwards this machine's dotfiles (~/.dotfiles, work tree $HOME) to origin/main.
+# Run by dot-pull.timer on the laptop. Never merges or overwrites: when the pull can't
+# fast-forward (local commits, or an incoming change to a locally modified or
+# skip-worktree file), it stops, sends a notification and exits non-zero, so the
+# fix is a manual `dot pull` (see `journalctl --user -u dot-pull`).
+set -euo pipefail
+
+dot() { git --git-dir="$HOME/.dotfiles" --work-tree="$HOME" "$@"; }
+
+cd "$HOME"
+# fetch + merge --ff-only rather than `pull`: pull.rebase=true in the git config makes
+# pull refuse any dirty work tree, while a fast-forward only refuses touched files.
+if ! output=$({ dot fetch --quiet origin main && dot merge --ff-only --quiet FETCH_HEAD; } 2>&1); then
+  echo "$output" >&2
+  notify-send --urgency=critical --app-name=dotfiles "Dotfiles pull failed" \
+    "Run 'dot pull' by hand — details: journalctl --user -u dot-pull" || true
+  exit 1
+fi
+echo "dotfiles at $(dot log -1 --format='%h %s')"

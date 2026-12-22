@@ -31,6 +31,25 @@ It is **not auto-loaded** (it's ~7k tokens and most sessions don't need it): rea
 deploys — and append a dated entry at the top of its change log when such work changes
 something.
 
+## Dotfiles (desktop + laptop)
+
+Configs live in a bare repo: `~/.dotfiles`, work tree `$HOME`, remote
+github.com/Zasam/dotfiles — **public**, so no secrets and no LAN details (those go in
+`~/Nextcloud/claude/`). There is deliberately no `~/CLAUDE.md`: it would load into every
+session under `$HOME`. `~/README.md` is the repo's cheat-sheet.
+
+- Use `git --git-dir=$HOME/.dotfiles --work-tree=$HOME` from `~` (the `dot` alias isn't
+  loaded in non-interactive shells). `showUntrackedFiles=no`: a new file needs `dot add`.
+- When a change to a config that should exist on both machines is finished, commit it there
+  (only the files it touched — unrelated local edits stay out) and push. Pushing is the sync
+  step: the laptop (`omarchy-predator`) runs `dot-pull.timer`, which fast-forwards hourly and
+  sends a notification when it can't.
+- Machine-specific settings never go in shared files: `~/.config/hypr/local.lua`,
+  `~/.bashrc.local` (both untracked). The laptop keeps its own `shell.json` and terminal
+  configs via skip-worktree (`dot ls-files -v | grep ^S`).
+- Installed packages are not synced: when a session installs something on one machine that
+  both should have, say so, so it gets installed on the other too.
+
 ## Where Claude sessions start
 
 Start sessions in `~/dev/projects/` or any folder below it (e.g. a repo such as

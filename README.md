@@ -12,6 +12,7 @@ binding and bar module. Add a line in the same commit that adds the thing.
 | Command | What it does |
 |---|---|
 | `laptop-desktop [output…]` | Opens omarchy-predator's running session in VNC viewers, one window per monitor, over an SSH tunnel (LAN only). Also in the app launcher as "Laptop Desktop" (failures → notification + `journalctl -t laptop-desktop`). Use Super+Shift+Esc to pass keys through. |
+| `dot-pull` | Fast-forwards the dotfiles to `origin/main` (fetch + `merge --ff-only`, never overwrites); notifies when it can't. Run hourly by `dot-pull.timer` (user), enabled on the laptop only: `systemctl --user enable --now dot-pull.timer`. |
 | `huion-pad-keys` | Maps the Huion WH1409's 12 express keys to LibreSprite shortcuts via a virtual keyboard. Runs as `huion-pad-keys.service` (user), needs `.config/huion-pad-keys/70-huion-pad.rules` in `/etc/udev/rules.d/`. |
 
 ## Shell (`.bashrc`)
