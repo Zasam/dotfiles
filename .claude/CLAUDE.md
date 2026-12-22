@@ -46,7 +46,9 @@ session under `$HOME`. `~/README.md` is the repo's cheat-sheet.
   sends a notification when it can't.
 - Machine-specific settings never go in shared files: `~/.config/hypr/local.lua`,
   `~/.bashrc.local` (both untracked). The laptop keeps its own `shell.json` and terminal
-  configs via skip-worktree (`dot ls-files -v | grep ^S`).
+  configs via skip-worktree (`dot ls-files -v | grep ^S`). A pushed change to one of those
+  stops the laptop's pull: there, save the file, `update-index --no-skip-worktree`,
+  `checkout --` it, fast-forward, copy the saved file back, `--skip-worktree` again.
 - Installed packages are not synced: when a session installs something on one machine that
   both should have, say so, so it gets installed on the other too.
 
