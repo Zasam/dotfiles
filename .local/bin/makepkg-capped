@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# makepkg with a memory cap, so that a big AUR build fails instead of freezing the desktop.
+# yay runs it through "makepkgbin" in ~/.config/yay/config.json; parallel jobs are limited in
+# ~/.config/pacman/makepkg.conf. choom: if the whole machine runs out anyway, the build dies first.
+exec systemd-run --user --scope --quiet --collect --unit="makepkg-capped-$$" \
+  --property=MemoryMax=16G --property=MemorySwapMax=2G --property=CPUWeight=20 \
+  -- choom -n 800 -- /usr/bin/makepkg "$@"
